@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Python 3.12 + FFmpeg)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and dependencies
+        run: uv sync --python 3.12 --extra dev
+
+      - name: Byte-compile source and tests
+        run: uv run python -m compileall -q src tests
+
+      - name: Run pytest suite
+        run: uv run pytest -v
+
+      - name: Smoke-test CLI entrypoint
+        run: uv run shorts-agent --help

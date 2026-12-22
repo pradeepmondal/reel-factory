@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shorts Factory — Local Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0f14;
+      --surface: #151a23;
+      --surface-2: #1c2330;
+      --border: #2a3446;
+      --text: #edf2f7;
+      --muted: #9aa7b8;
+      --accent: #60a5fa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: rgba(12, 15, 20, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .pill {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .actions { display: flex; gap: 8px; }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #09111d;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.approve { background: rgba(52, 211, 153, 0.16); border-color: var(--green); color: var(--green); }
+    button.reject { background: rgba(248, 113, 113, 0.14); border-color: var(--red); color: var(--red); }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 20px;
+      padding: 20px 24px 40px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #09111d;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .job-list { display: flex; flex-direction: column; gap: 12px; }
+    .job-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .job-card:hover { border-color: var(--accent); }
+    .job-card.selected { border-color: var(--accent); background: var(--surface-2); }
+    .job-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .job-title { margin: 0 0 4px; font-size: 0.98rem; font-weight: 600; }
+    .job-meta { font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .badge-PROPOSED { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .badge-APPROVED, .badge-PRE_PROD, .badge-PENDING_GPU, .badge-RENDERING { background: rgba(96, 165, 250, 0.18); color: var(--accent); }
+    .badge-READY_FOR_REVIEW, .badge-PUBLISHED, .badge-COMPLETED_GPU { background: rgba(52, 211, 153, 0.18); color: var(--green); }
+    .badge-REJECTED, .badge-QA_FAILED { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+    .card-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      position: sticky;
+      top: 84px;
+      max-height: calc(100vh - 104px);
+      overflow-y: auto;
+    }
+    .empty { color: var(--muted); text-align: center; padding: 36px 16px; }
+    .video-frame {
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 9 / 16;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px auto;
+      display: block;
+      border: 1px solid var(--border);
+    }
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+    .scene-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+    dialog {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: min(480px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 0.82rem; color: var(--muted); }
+    input, select, textarea {
+      font: inherit;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Shorts Factory</h1>
+      <span id="envPill" class="pill">Loading config…</span>
+    </div>
+    <div class="actions">
+      <button id="refreshBtn" type="button">Refresh</button>
+      <button id="newJobBtn" class="primary" type="button">+ New Short Idea</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div id="statusTabs" class="tabs"></div>
+      <div id="jobList" class="job-list"></div>
+    </section>
+
+    <aside id="detailPanel" class="detail-panel">
+      <div class="empty">Select a job to inspect its script, scenes, QA report, and 9:16 video preview.</div>
+    </aside>
+  </main>
+
+  <dialog id="newJobDialog">
+    <form id="newJobForm">
+      <h2 style="margin-top:0;font-size:1.05rem;">Queue New Short Idea</h2>
+      <div class="field">
+        <label for="topicInput">Topic / Concept</label>
+        <input id="topicInput" name="topic" required minlength="3" placeholder="e.g., Why neutron stars spin 700 times per second" />
+      </div>
+      <div class="field">
+        <label for="templateSelect">Template</label>
+        <select id="templateSelect" name="template">
+          <option value="narrated">Narrated Faceless Short (TTS + B-roll + BGM)</option>
+          <option value="music_video">AI Music Video Short (Vocal Song + Beat-Synced Scenes)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="nicheInput">Niche</label>
+        <input id="nicheInput" name="niche" value="general" />
+      </div>
+      <div class="field">
+        <label for="hookInput">Optional Opening Hook</label>
+        <textarea id="hookInput" name="hook" rows="2" placeholder="Optional first 2-second hook line"></textarea>
+      </div>
+      <div class="field" style="flex-direction:row;align-items:center;">
+        <input id="autoApproveCheck" type="checkbox" checked />
+        <label for="autoApproveCheck" style="margin:0;color:var(--text);">Approve immediately for pre-production</label>
+      </div>
+      <div class="dialog-footer">
+        <button id="cancelDialogBtn" type="button">Cancel</button>
+        <button class="primary" type="submit">Create Job</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STATUS_GROUPS = [
+      { key: "ALL", label: "All" },
+      { key: "PROPOSED", label: "Proposed (Needs Approval)" },
+      { key: "APPROVED", label: "Approved" },
+      { key: "PENDING_GPU", label: "Pending Colab GPU" },
+      { key: "READY_FOR_REVIEW", label: "Ready to Post" },
+      { key: "QA_FAILED", label: "QA Failed" },
+      { key: "REJECTED", label: "Rejected" }
+    ];
+
+    let activeFilter = "ALL";
+    let jobsCache = [];
+    let selectedJobId = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      document.getElementById("envPill").textContent =
+        `${data.worker_backend} · ${data.video_model} + ${data.music_model}`;
+    }
+
+    async function loadJobs() {
+      const url = activeFilter === "ALL" ? "/api/jobs" : `/api/jobs?status=${encodeURIComponent(activeFilter)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      jobsCache = data.jobs || [];
+      renderTabs(data.counts || {});
+      renderJobList();
+      if (selectedJobId) {
+        const found = jobsCache.find(j => j.job_id === selectedJobId);
+        if (found) renderDetail(found);
+      }
+    }
+
+    function renderTabs(counts) {
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      const container = document.getElementById("statusTabs");
+      container.innerHTML = STATUS_GROUPS.map(g => {
+        const count = g.key === "ALL" ? total : (counts[g.key] || 0);
+        const cls = g.key === activeFilter ? "tab active" : "tab";
+        return `<button type="button" class="${cls}" data-filter="${g.key}">${g.label} (${count})</button>`;
+      }).join("");
+      container.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          loadJobs();
+        });
+      });
+    }
+
+    function renderJobList() {
+      const listEl = document.getElementById("jobList");
+      if (!jobsCache.length) {
+        listEl.innerHTML = `<div class="empty">No jobs in this view yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = jobsCache.map(j => {
+        const isSelected = j.job_id === selectedJobId ? " selected" : "";
+        const approveBtns = j.status === "PROPOSED" ? `
+          <div class="card-actions">
+            <button type="button" class="approve" data-act="approve" data-id="${j.job_id}">Approve</button>
+            <button type="button" class="reject" data-act="reject" data-id="${j.job_id}">Reject</button>
+          </div>` : "";
+        return `
+          <article class="job-card${isSelected}" data-id="${j.job_id}">
+            <div class="job-header">
+              <div>
+                <h3 class="job-title">${escapeHtml(j.title || j.topic)}</h3>
+                <div class="job-meta">
+                  <span>${escapeHtml(j.job_id)}</span>
+                  <span>${escapeHtml(j.template)}</span>
+                  <span>${escapeHtml(j.niche)}</span>
+                  <span>source: ${escapeHtml(j.source)}</span>
+                </div>
+              </div>
+              <span class="badge badge-${j.status}">${j.status}</span>
+            </div>
+            ${approveBtns}
+          </article>`;
+      }).join("");
+
+      listEl.querySelectorAll(".job-card").forEach(card => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          selectedJobId = card.dataset.id;
+          const job = jobsCache.find(x => x.job_id === selectedJobId);
+          renderJobList();
+          if (job) renderDetail(job);
+        });
+      });
+
+      listEl.querySelectorAll("button[data-act]").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const { act, id } = btn.dataset;
+          const res = await fetch(`/api/jobs/${encodeURIComponent(id)}/${act}`, { method: "POST" });
+          if (res.ok) {
+            showToast(`Job ${id} ${act}d`);
+            await loadJobs();
+          }
+        });
+      });
+    }
+
+    function renderDetail(job) {
+      const panel = document.getElementById("detailPanel");
+      const hasVideo = Boolean(job.output_video_path);
+      const videoHtml = hasVideo
+        ? `<video class="video-frame" controls playsinline src="/api/media/${encodeURIComponent(job.job_id)}/final_short.mp4"></video>`
+        : "";
+      const qaHtml = job.qa_report
+        ? `<div class="scene-item"><strong>QA ${job.qa_report.passed ? "PASSED" : "FAILED"}:</strong> ${escapeHtml(job.qa_report.notes || "No notes")}</div>`
+        : "";
+      const scenesHtml = (job.scenes || []).map(s => `
+        <div class="scene-item">
+          <div><strong>${escapeHtml(s.scene_id)}</strong> · ${s.duration_sec}s · ${escapeHtml(s.camera_motion)}</div>
+          <div style="color:var(--muted);margin-top:4px;">${escapeHtml(s.visual_prompt)}</div>
+          ${s.narration_segment ? `<div style="margin-top:4px;"><em>“${escapeHtml(s.narration_segment)}”</em></div>` : ""}
+        </div>`).join("") || `<div style="color:var(--muted);font-size:0.85rem;">Not scripted yet. Approve this topic and run pre-production.</div>`;
+
+      const hashtags = (job.hashtags || []).join(" ");
+      panel.innerHTML = `
+        <div class="job-header">
+          <h2 style="margin:0;font-size:1.05rem;">${escapeHtml(job.title || job.topic)}</h2>
+          <span class="badge badge-${job.status}">${job.status}</span>
+        </div>
+        <div class="job-meta" style="margin-top:6px;">
+          <span>${escapeHtml(job.job_id)}</span>
+          <span>${escapeHtml(job.template)}</span>
+          <span>Model: ${escapeHtml(job.worker?.video_model)}</span>
+        </div>
+        ${videoHtml}
+        ${qaHtml}
+        <div class="section-label">SEO Metadata</div>
+        <div class="scene-item">
+          <div><strong>Title:</strong> ${escapeHtml(job.title || job.topic)}</div>
+          <div style="margin-top:4px;"><strong>Description:</strong> ${escapeHtml(job.description || "—")}</div>
+          <div style="margin-top:4px;color:var(--accent);">${escapeHtml(hashtags)}</div>
+        </div>
+        <div class="section-label">Music Spec (${escapeHtml(job.music?.mode)})</div>
+        <div class="scene-item">
+          <div>${escapeHtml(job.music?.style_prompt)}</div>
+          ${job.music?.lyrics ? `<pre style="white-space:pre-wrap;margin:6px 0 0;font-family:inherit;color:var(--muted);">${escapeHtml(job.music.lyrics)}</pre>` : ""}
+        </div>
+        <div class="section-label">Scenes (${(job.scenes || []).length})</div>
+        ${scenesHtml}
+      `;
+    }
+
+    const dialog = document.getElementById("newJobDialog");
+    document.getElementById("newJobBtn").addEventListener("click", () => dialog.showModal());
+    document.getElementById("cancelDialogBtn").addEventListener("click", () => dialog.close());
+    document.getElementById("refreshBtn").addEventListener("click", loadJobs);
+
+    document.getElementById("newJobForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        topic: document.getElementById("topicInput").value.trim(),
+        template: document.getElementById("templateSelect").value,
+        niche: document.getElementById("nicheInput").value.trim(),
+        hook: document.getElementById("hookInput").value.trim(),
+        auto_approve: document.getElementById("autoApproveCheck").checked,
+      };
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || "Failed to create job");
+        return;
+      }
+      const created = await res.json();
+      dialog.close();
+      e.target.reset();
+      selectedJobId = created.job_id;
+      showToast(`Created ${created.job_id}`);
+      await loadJobs();
+    });
+
+    loadHealth();
+    loadJobs();
+  </script>
+</body>
+</html>

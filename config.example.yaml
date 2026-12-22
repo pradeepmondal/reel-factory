@@ -1,0 +1,65 @@
+# Shorts Factory Configuration
+# Copy to config.yaml (or edit config.yaml directly; gitignored)
+
+research:
+  niches:
+    - "AI and future technology breakthroughs"
+    - "Mind-blowing space and physics facts"
+    - "Ambient lo-fi / synthwave visual stories"
+  daily_idea_count: 3
+  language: "en"
+  default_template: "narrated" # "narrated" | "music_video"
+
+templates:
+  narrated:
+    target_duration_sec: 35
+    scene_count: 5
+    bgm_duck_db: -18.0
+    crossfade_sec: 0.25
+  music_video:
+    target_duration_sec: 35
+    scene_count: 5
+    target_lufs: -14.0
+    crossfade_sec: 0.20
+
+tts:
+  engine: "kokoro" # "kokoro" (offline M1 default) | "edge" (multi-language fallback)
+  kokoro_voice: "af_heart"
+  kokoro_speed: 1.05
+  edge_voice: "en-US-AndrewMultilingualNeural"
+  language: "en"
+
+captions:
+  whisper_model: "tiny" # "tiny" or "base" (int8 CPU on M1 8GB)
+  font_name: "Arial"
+  font_size: 74
+  primary_color: "&H00FFFFFF" # White (ASS BGR format)
+  highlight_color: "&H0000D7FF" # Gold/Yellow active word highlight
+  outline_color: "&H00000000"
+  margin_bottom: 340
+  max_words_per_line: 3
+
+worker:
+  backend: "hf_colab_queue" # "hf_colab_queue" | "local_mock"
+  video_model: "ltx_2_3_fp8" # "ltx_2_3_fp8" (L4) | "wan_2_2_5b" (L4) | "minimax_h3_int8" (A100 40GB)
+  music_model: "ace_step_1_5"
+  use_keyframes: true
+  max_qa_retries: 2
+
+storage:
+  db_path: "data/shorts.db"
+  jobs_dir: "data/jobs"
+  ready_dir: "data/ready_to_post"
+  local_queue_dir: "data/local_queue"
+  hf_dataset_repo: "" # Override via HF_DATASET_REPO in .env
+
+dashboard:
+  host: "127.0.0.1"
+  port: 8765
+
+youtube:
+  enabled: false
+  privacy_status: "private" # "private" | "unlisted"
+  category_id: "22" # People & Blogs
+  client_secrets_path: "client_secrets.json"
+  token_path: "token.json"
